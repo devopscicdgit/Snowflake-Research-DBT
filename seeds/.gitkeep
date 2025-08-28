@@ -1,0 +1,39 @@
+with enrollments as (
+
+    select * from {{ ref('stg_sap__enrollments') }}
+
+),
+
+customers as (
+
+    select * from {{ ref('stg_sap__customers') }}
+
+),
+
+products as (
+
+    select * from {{ ref('stg_sap__products') }}
+
+),
+
+locations as (
+
+    select * from {{ ref('stg_sap__locations') }}
+
+),
+
+enrollemnts_joined_to_entities as (
+
+    select
+        enrollments.* exclude (customer_id, product_id, location_id),
+        customers.*,
+        products.*,
+        locations.*
+    from enrollments
+    inner join customers on enrollments.customer_id = customers.customer_id
+    inner join products on enrollments.product_id = products.product_id
+    inner join locations on enrollments.location_id = locations.location_id
+
+)
+
+select * from enrollemnts_joined_to_entities
