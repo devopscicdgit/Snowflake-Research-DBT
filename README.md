@@ -4,263 +4,80 @@
 
 Transforming raw operational data into analytics-ready, governed, high-quality datasets using dbt, Snowflake, and robust engineering practices.
 
-[![dbt Core](https://img.shields.io/badge/dbt-core-orange.svg)](https://docs.getdbt.com/) [![Snowflake](https://img.shields.io/badge/warehouse-snowflake-29b5e8.svg)](https://www.snowflake.com/) [![Status](https://img.shields.io/badge/status-initial__setup-lightgrey.svg)](#1-overview) [![Tests](https://img.shields.io/badge/tests-pending-yellow.svg)](#5-testing-strategy) [![CI](https://img.shields.io/badge/ci-planned-inactive.svg)](#8-cicd-pipeline)
+<p> <img alt="dbt Core" src="https://img.shields.io/badge/dbt-Core-orange?logo=dbt&logoColor=white"> <img alt="Snowflake Adapter" src="https://img.shields.io/badge/dbt-Adapter__Snowflake-29B5E8?logo=snowflake&logoColor=white"> <img alt="Warehouse Snowflake" src="https://img.shields.io/badge/Data_Warehouse-Snowflake-29B5E8?logo=snowflake&logoColor=white"> <img alt="Language SQL" src="https://img.shields.io/badge/Language-SQL-blue?logo=postgresql&logoColor=white"> <img alt="Templating Jinja2" src="https://img.shields.io/badge/Templating-Jinja2-CC0000?logo=jinja&logoColor=white"> <img alt="Version Control Git" src="https://img.shields.io/badge/VCS-Git-FA7343?logo=git&logoColor=white"> <img alt="CI Planned" src="https://img.shields.io/badge/CI-GitHub_Actions_(planned)-lightgrey?logo=github-actions&logoColor=white"> </p>
 
 </div>
 
----
 
-## 1. Overview
 
-This repository showcases end‑to‑end ELT design: ingestion → standardization → business logic → curated marts → analytics consumption. It emphasizes scalability, test coverage, performance tuning, governance, and operational excellence.
+## Purpose
 
-Key Capabilities:
-- Layered model architecture (staging → intermediate → marts)
-- Incremental builds for large, append-oriented facts
-- Data contracts (column definitions & types) and quality tests
-- Performance optimization (clustering, pruning, ephemeral models)
-- Governance (PII tagging, metadata classification, access patterns)
-- CI/CD validation & doc artifact generation
+- Convert raw Snowflake operational tables into curated finance and marketing marts.
+- Standardize column naming, types, and semantics.
+- Provide reusable intermediate transformations (payments union, customer enrichment).
+- Establish clear lineage and a foundation for data quality tests and contracts.
 
----
+## Repository Structure
 
-## 2. Architecture (Conceptual)
+- [dbt_project.yml](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html): global settings, default view materialization, domain schemas.
+- [models](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html)
+    - `staging/` (`stg_*`): source normalization.
+    - `intermediate/` (`int_*`): reusable logic (includes ephemeral).
+    - `marts/finance`, `marts/marketing`: final tables.
+- [macros](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html): schema naming macro.
+- Documentation YAML [_staging__models.yml](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html), domain model YAMLs.
+- [tests](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html) (empty), [logs](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html), [target](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html) (compiled artifacts), placeholders [seeds](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html), [snapshots](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html).
 
-```
-External Apps ──> Raw Source Tables (sources.yml) ──> Staging (stg_ views)
-        │                                                     │
-        └─────────────────────────────────────────────────────┘
-                               ↓
-                      Intermediate (int_ ephemeral/views)
-                               ↓
-                     Domain Marts (finance, marketing)
-                               ↓
-                       BI / ML / APIs / Metrics
-```
+## Workflow Overview
+```mermaid
+flowchart LR
 
-Data Flow Summary: Sources are standardized in staging, reusable business logic lives in intermediate, and domain-aligned marts provide stable interfaces for downstream tools.
+  Raw[Raw Snowflake Schema] --> STG[Staging Views]
 
----
+  STG --> INT["Intermediate (views / ephemeral)"]
 
-## 3. Layering & Conventions
+  INT --> MARTS[Marts Tables]
 
-| Layer        | Prefix  | Purpose                                | Typical Materialization |
-|--------------|---------|----------------------------------------|--------------------------|
-| Sources       | N/A     | External raw tables (defined in YAML)  | External                |
-| Staging       | stg_    | Standardize & rename fields            | View                    |
-| Intermediate  | int_    | Reusable aggregations & logic          | Ephemeral/View          |
-| Marts         | (none)  | Curated domain tables & facts          | Table                   |
-
-Naming: snake_case; domain folders under `models/marts/`. Avoid `select *` in marts—explicit schemas enable contracts.
-
----
-
-## 4. Environments & Deployment
-
-Environments: dev (exploration) | qa (validation) | prod (governed).
-
-Branching: feature/<topic> → PR → CI (dbt build) → merge → deployment.
-
-Environment-aware config example:
-```jinja
-{{ config(materialized = 'table' if target.name == 'prod' else 'view') }}
+  MARTS --> Consumers[Analytics / BI]
 ```
 
-Promotion Checklist:
-1. All tests green (generic + singular).
-2. Docs regenerated; lineage verified.
-3. Row count deltas acceptable vs prior build.
-4. Performance baseline unchanged (no major regressions).
+## Local Development
 
----
+- Configure Snowflake profile.
+- Build: `dbt run` (models) or `dbt build` (models + tests when added).
+- Narrow scope: `dbt run --select +models/marts/finance`.
+- Inspect compiled SQL in [compiled](vscode-file://vscode-app/c:/Tools/Microsoft%20VS%20Code/resources/app/out/vs/code/electron-browser/workbench/workbench.html).
 
-## 5. Testing Strategy
+## CI/CD
 
-Layers:
-- Source: freshness, `not_null`, `unique` primary keys.
-- Staging: relationships, accepted values.
-- Intermediate: logic invariants (e.g., tenure ≥ 0).
-- Marts: contracts + uniqueness of grain; metrics sanity (amount_usd > 0).
+- Planned GitHub Actions: install adapter, `dbt deps` (once packages exist), `dbt build --warn-error`, generate docs, publish artifacts.
+- Future: manifest diff, freshness checks, test coverage badge.
 
-Contracts Example:
-```yaml
-models:
-  - name: revenue
-    config:
-      contract: {enabled: true}
-    columns:
-      - name: transaction_id
-        data_type: integer
-        tests: [unique, not_null]
-```
+## Extensibility
 
-Recommended Packages: `dbt_utils`, `dbt_expectations`, `elementary` (observability).
+- Add `packages.yml` (e.g. `dbt_utils`, `dbt_expectations`).
+- Introduce tests, contracts, snapshots (SCD), metrics/exposures, PII meta tags, clustering strategy refinements.
 
-Coverage Goal: ≥90% of columns have at least one test (type or quality).
+## Conventions & Standards
 
----
+- Prefixes: `stg_`, `int_`; marts unprefixed.
+- Snake_case columns; avoid `SELECT *` in marts.
+- Always use `ref()`/`source()` for dependencies.
+- Ephemeral for small reusable logic.
 
-## 6. Governance & Security
+## Troubleshooting
 
-PII Tagging Example:
-```yaml
-columns:
-  - name: email_address
-    meta: {pii: true, sensitivity: high}
-```
+- Missing data: review staging views.
+- Incremental gaps: full-refresh incremental model.
+- Ephemeral “skipped” in run output: expected.
+- Lineage: `dbt ls --select <model>+`.
+- Docs mismatch: re-run `dbt docs generate`.
 
-Metadata (`meta:`): owner, sensitivity, retention_days.
+## Changelog
 
-Access:
-- Staging restricted to engineering roles.
-- Marts granted read to analytics/BI roles.
+- Version 1.0.0 initial setup; increment on breaking schema/contract changes.
 
-Auditing:
-- Monitor `manifest.json` diffs in CI.
-- Track failed tests & freshness warnings; alert via Slack.
+## License / Ownership
 
-Data Masking: Implement Snowflake dynamic data masking for PII columns based on role.
-
----
-
-## 7. Performance Tuning
-
-Patterns:
-- Incremental for large append-only facts (define `unique_key`).
-- Clustering by time/entity keys (`transaction_created_at`, `customer_id`).
-- Minimize `select *`; prune unused columns early.
-- Use ephemeral models for small logic to avoid storage overhead.
-
-Monitoring:
-- Query history review for top-consuming marts.
-- Schedule periodic `dbt build --select state:modified+` for faster CI.
-
-Backfill Safety: Use adjustable time-window filters; run isolated validation before promoting.
-
----
-
-## 8. CI/CD Pipeline (Example)
-
-```yaml
-name: dbt-build
-on: [pull_request]
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install dbt-snowflake dbt-utils dbt-expectations elementary-data
-      - run: dbt deps
-      - run: dbt build --fail-fast --warn-error
-      - run: dbt docs generate
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dbt-docs
-          path: target/
-```
-
-Enhancements: Row-count diff script; Slack notification; anomaly scan (elementary); docs site publish.
-
----
-
-## 9. Operational Playbook
-
-Backfill:
-1. Create branch; widen incremental filter or force `--full-refresh`.
-2. Validate row counts vs historical snapshot.
-3. Merge after QA and monitoring.
-
-Add Source:
-1. Extend `sources.yml` (add freshness + loaded_at_field).
-2. Create staging model (rename, cast, keys).
-3. Add tests/docs.
-4. Integrate into intermediate & marts.
-5. Update exposures/metrics.
-
-Incident Response:
-- Pause dependent dashboards; run targeted rebuild; document RCA in changelog.
-
-Versioning: Semantic (MAJOR.MINOR.PATCH) aligned with contract changes.
-
----
-
-## 10. Packages & Macros
-
-Suggested Packages: `dbt_utils`, `dbt_expectations`, `elementary`, future metrics layer integration.
-
-Macro Ideas:
-- `surrogate_key(columns)` (wrapper around dbt_utils).
-- `safe_cast(column, type)`.
-- `normalize_email(email)`.
-
-Organization: Utility macros in `macros/util_*.sql`; domain-specific macros grouped by folder.
-
----
-
-## 11. Future Roadmap
-
-- Metrics layer adoption (semantic standardization)
-- Snapshots for SCD dimensions (product attributes, pricing)
-- Full contracts across marts with diff alerts
-- Column-level lineage visualization integration
-- Observability KPIs (freshness lag, test failure rate)
-- BI exposures + ML feature registry
-- Automatic archival/deprecation workflow
-
----
-
-## 12. Changelog (Template)
-
-| Version | Date       | Summary                               | Author |
-|---------|------------|---------------------------------------|--------|
-| 1.0.0   | 2025-10-01 | Initial project structure             | you    |
-| 1.1.0   | TBD        | Added tests & contracts               | you    |
-| 1.2.0   | TBD        | Introduced metrics layer & snapshots  | you    |
-
----
-
-## 13. Maintainers
-
-Primary: you (Data Engineering)
-Backup: <add teammate or distribution list>
-
----
-
-## 14. Quick Start
-
-```bash
-git clone <repo-url>
-cd Snowflake-Research-DBT
-dbt deps
-dbt build
-dbt docs generate && dbt docs serve
-```
-
-Run only changed models:
-```bash
-dbt build --select state:modified+
-```
-
-Generate lineage docs artifact:
-```bash
-dbt docs generate
-```
-
----
-
-## 15. Resources
-
-- dbt Docs: https://docs.getdbt.com/
-- Discourse: https://discourse.getdbt.com/
-- Community Slack: https://community.getdbt.com/
-- Events: https://events.getdbt.com
-- Blog: https://blog.getdbt.com/
-
----
-
-Happy modeling!
-
+- License: TBD.
+- Primary owner: Data Engineering team; add secondary maintainer + escalation channel in future revisions.
